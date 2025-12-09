@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "77975125637",
+    "project_id": "e-referral-final-23ff7",
+    "storage_bucket": "e-referral-final-23ff7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:77975125637:android:0f5bd87690221df051f3ec",
+        "android_client_info": {
+          "package_name": "com.example.e_referral_final"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCElFEZIsU-gf49TDodCIUdcwJtHrPsiB0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,112 @@
+name: e_referral_new
+description: "A comprehensive e-referral system for healthcare facilities to manage patient referrals efficiently."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # 🌿 Firebase (Core + Auth + Firestore)
+  firebase_core: ^3.4.0
+  firebase_auth: ^5.3.0
+  cloud_firestore: ^5.4.4
+
+  # Cupertino icons (iOS style)
+  cupertino_icons: ^1.0.8
+
+  # 🌿 State management
+  flutter_riverpod: ^2.5.1
+
+  # 💾 Local storage
+  shared_preferences: ^2.2.3
+
+  # 🧱 Local database
+  sqflite: ^2.3.3+1
+  path: ^1.9.1
+
+  # 🌐 Networking
+  http: ^1.2.2
+  dio: ^5.7.0
+  google_sign_in: ^6.2.1
+  googleapis: ^13.1.0
+  googleapis_auth: ^2.0.0
+
+
+  # 🌍 Connectivity
+  connectivity_plus: ^6.0.5
+
+  # 🎨 UI & utilities
+  flutter_svg: ^2.0.10+1
+  intl: ^0.20.2
+  cached_network_image: ^3.4.1
+  image_picker: ^1.1.2
+  badges: ^3.1.2
+  open_filex: ^4.4.0
+  ionicons: ^0.2.2
+  convex_bottom_bar: ^3.2.0
+
+  # 🔔 Notifications
+  flutter_local_notifications: ^17.2.3
+
+  # 📁 File handling
+  file_picker: ^8.1.2
+  path_provider: ^2.1.4
+
+  # ✅ Form validation
+  form_validator: ^2.1.1
+
+  # 🕒 Date & time utilities
+  timeago: ^3.6.1
+
+  # ✨ Animations and loading effects
+  shimmer: ^3.0.0
+  lottie: ^3.1.2
+  flutter_animate: ^4.3.0   # ✅ UI animations
+
+  # 🖋 Modern fonts and theming
+  google_fonts: ^6.2.1
+  flex_color_scheme: ^7.3.1
+
+  # 🧾 Document Viewing
+  pdfx: ^2.6.0
+  photo_view: ^0.15.0
+  mime: ^1.0.4
+
+  # 📧 Email notifications (Gmail)
+  mailer: ^6.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.1  # ✅ Added for app icons generation
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/images/avatar.png
+    - assets/icons/   # ✅ Added for icon variations
+    - assets/auth/gmail_client_secret.json
+    - assets/l10n/
+
+
+# 🚀 App Icons Configuration
+flutter_launcher_icons:
+  android: true
+  ios: true
+  remove_alpha_ios: true
+
+  # New App Icon (Purple circle with white ambulance on phone)
+  image_path: "assets/icons/app_icon.png"
+  adaptive_icon_background: "#7B2CBF"
+  adaptive_icon_foreground: "assets/icons/app_icon.png"
+

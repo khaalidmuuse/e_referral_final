@@ -1,0 +1,232 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Helper function to get user document from Firestore
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    
+    // Helper function to check if user document exists and get role
+    function getUserRole() {
+      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
+      return userDoc.data.role;
+    }
+    
+    // Helper function to check user role
+    function hasRole(role) {
+      return isAuthenticated() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             getUserRole() == role;
+    }
+    
+    // Helper function to check if user is admin
+    function isAdmin() {
+      return hasRole('admin') || hasRole('Admin');
+    }
+    
+    // Helper function to check if user is healthcare professional (doctor, nurse, etc.)
+    function isHealthcareProfessional() {
+      return isAuthenticated() && (
+        hasRole('doctor') || hasRole('nurse') || 
+        hasRole('physician') || hasRole('technician') ||
+        hasRole('lab technician') || hasRole('receptionist')
+      );
+    }
+    
+    // Helper function to check if user owns the document
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    // ==========================================
+    // USERS COLLECTION
+    // ==========================================
+    match /users/{userId} {
+      // Allow users to read their own profile
+      allow read: if isAuthenticated() && isOwner(userId);
+      
+      // Allow admins to read all users
+      allow read: if isAdmin();
+      
+      // Allow healthcare professionals to read other users (for referral purposes)
+      allow read: if isHealthcareProfessional();
+      
+      // Users can update their own profile (except role)
+      allow update: if isAuthenticated() && 
+                     isOwner(userId) && 
+                     request.resource.data.role == resource.data.role;
+      
+      // Admins can create/update any user
+      allow create, update: if isAdmin();
+      
+      // Prevent users from deleting their own account (only admins can)
+      allow delete: if isAdmin();
+      
+      // Validate required fields on create/update
+      allow create: if request.resource.data.keys().hasAll(['id', 'name', 'email', 'role']) &&
+                     request.resource.data.email is string &&
+                     request.resource.data.name is string;
+    }
+    
+    // ==========================================
+    // PATIENTS COLLECTION
+    // ==========================================
+    match /patients/{patientId} {
+      // All authenticated users can read patients
+      allow read: if isAuthenticated();
+      
+      // Only healthcare professionals and admins can create patients
+      allow create: if (isHealthcareProfessional() || isAdmin()) &&
+                     request.resource.data.keys().hasAll(['id', 'fullName', 'age', 'gender', 'createdAt']) &&
+                     request.resource.data.fullName is string &&
+                     request.resource.data.age is int &&
+                     request.resource.data.gender is string;
+      
+      // Only healthcare professionals and admins can update patients
+      allow update: if isHealthcareProfessional() || isAdmin();
+      
+      // Only admins can delete patients (soft delete via isActive is preferred)
+      allow delete: if isAdmin();
+    }
+    
+    // ==========================================
+    // FACILITIES COLLECTION
+    // ==========================================
+    match /facilities/{facilityId} {
+      // All authenticated users can read facilities
+      allow read: if isAuthenticated();
+      
+      // Only admins can create facilities
+      allow create: if isAdmin() &&
+                     request.resource.data.keys().hasAll(['id', 'name', 'type', 'location']) &&
+                     request.resource.data.name is string &&
+                     request.resource.data.type is string &&
+                     request.resource.data.location is string;
+      
+      // Only admins can update facilities
+      allow update: if isAdmin();
+      
+      // Only admins can delete facilities
+      allow delete: if isAdmin();
+    }
+    
+    // ==========================================
+    // REFERRALS COLLECTION
+    // ==========================================
+    match /referrals/{referralId} {
+      // All authenticated users can read referrals
+      allow read: if isAuthenticated();
+      
+      // Healthcare professionals and admins can create referrals
+      allow create: if (isHealthcareProfessional() || isAdmin()) &&
+                     request.resource.data.keys().hasAll([
+                       'id', 'patientId', 'patientName', 
+                       'fromFacilityId', 'fromFacilityName',
+                       'toFacilityId', 'toFacilityName',
+                       'status', 'referredBy', 'referredByRole', 'createdAt'
+                     ]) &&
+                     request.resource.data.status is string &&
+                     request.resource.data.patientId is string;
+      
+      // Users can update referrals if they're from the referring facility
+      // or if they're from the receiving facility (for status updates)
+      allow update: if (isHealthcareProfessional() || isAdmin()) &&
+                     (request.resource.data.fromFacilityId == resource.data.fromFacilityId ||
+                      request.resource.data.toFacilityId == resource.data.toFacilityId);
+      
+      // Admins can update any referral
+      allow update: if isAdmin();
+      
+      // Allow status updates from receiving facility
+      allow update: if isAuthenticated() && 
+                     request.resource.data.diff(resource.data).affectedKeys()
+                     .hasOnly(['status', 'updatedAt', 'history', 'appointmentNote', 'scheduledDate']);
+      
+      // Only admins can delete referrals (archiving is preferred)
+      allow delete: if isAdmin();
+    }
+    
+    // ==========================================
+    // HEALTHCARE PROFESSIONALS COLLECTION
+    // ==========================================
+    match /healthcare_professionals/{workerId} {
+      // All authenticated users can read healthcare professionals
+      allow read: if isAuthenticated();
+      
+      // Only admins can create healthcare professionals
+      allow create: if isAdmin() &&
+                     request.resource.data.keys().hasAll(['id', 'name', 'role', 'email', 'facilityId']) &&
+                     request.resource.data.name is string &&
+                     request.resource.data.role is string &&
+                     request.resource.data.email is string;
+      
+      // Admins can update any healthcare professional
+      allow update: if isAdmin();
+      
+      // Healthcare professionals can update their own record (except role and facilityId)
+      allow update: if isAuthenticated() && 
+                     isOwner(workerId) &&
+                     request.resource.data.role == resource.data.role &&
+                     request.resource.data.facilityId == resource.data.facilityId;
+      
+      // Only admins can delete healthcare professionals
+      allow delete: if isAdmin();
+    }
+    
+    // Alternative collection name (healthcare_workers)
+    match /healthcare_workers/{workerId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin();
+      allow update: if isAdmin() || (isAuthenticated() && isOwner(workerId));
+      allow delete: if isAdmin();
+    }
+    
+    // ==========================================
+    // NOTIFICATIONS COLLECTION
+    // ==========================================
+    match /notifications/{notificationId} {
+      // Users can only read their own notifications
+      allow read: if isAuthenticated() && 
+                   (resource.data.userId == request.auth.uid || 
+                    resource.data.userId == request.auth.email);
+      
+      // Admins can read all notifications
+      allow read: if isAdmin();
+      
+      // System (via Cloud Functions) and admins can create notifications
+      allow create: if isAdmin() || 
+                     (isAuthenticated() && request.resource.data.userId == request.auth.uid);
+      
+      // Users can update their own notifications (e.g., mark as read)
+      allow update: if isAuthenticated() && 
+                     (resource.data.userId == request.auth.uid ||
+                      resource.data.userId == request.auth.email);
+      
+      // Admins can update any notification
+      allow update: if isAdmin();
+      
+      // Users can delete their own notifications
+      allow delete: if isAuthenticated() && 
+                     (resource.data.userId == request.auth.uid ||
+                      resource.data.userId == request.auth.email);
+      
+      // Admins can delete any notification
+      allow delete: if isAdmin();
+    }
+    
+    // ==========================================
+    // DEFAULT DENY RULE
+    // ==========================================
+    // Any other collection/document access is denied by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+
